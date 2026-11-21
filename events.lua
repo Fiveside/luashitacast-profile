@@ -17,6 +17,24 @@ require("common");
 
 local pktHeaderSize = 32; -- The size of the fields common to every packet (id, size, sync)
 
+---Create a bitreader for linear packet reads
+---@param pkt any ashita packet event
+---@param startingOffset integer Where in the packet to begin reading from.  Suggest 32 to skip packet header
+---@return fun(numBits): integer read Call to read the next N bits
+---@return fun(numBits) skip Call to skip the next N bits
+local function createBitreader(pkt, startingOffset)
+    local offset = startingOffset;
+    local function read(numBits)
+        local result = ashita.bits.unpack_be(pkt.data_raw, offset, numBits);
+        offset = offset + numBits;
+        return result;
+    end
+    local function skip(numBits)
+        offset = offset + numBits;
+    end
+    return read, skip;
+end
+
 ---@class EventEmitter
 ---@field private handlers table<fun(...), fun(...)>
 local EventEmitter = {};
@@ -108,24 +126,6 @@ function EventEmitter.with(...)
     return EventEmitterProxy.new({ ... })
 end
 
----Create a bitreader for linear packet reads
----@param pkt any ashita packet event
----@param startingOffset integer Where in the packet to begin reading from.  Suggest 32 to skip packet header
----@return fun(numBits): integer read Call to read the next N bits
----@return fun(numBits) skip Call to skip the next N bits
-local function createBitreader(pkt, startingOffset)
-    local offset = startingOffset;
-    local function read(numBits)
-        local result = ashita.bits.unpack_be(pkt.data_raw, offset, numBits);
-        offset = offset + numBits;
-        return result;
-    end
-    local function skip(numBits)
-        offset = offset + numBits;
-    end
-    return read, skip;
-end
-
 ----------------------
 -- Packet In
 ----------------------
@@ -133,7 +133,7 @@ local packetIn = EventEmitter.new();
 local function installPacketIn()
     ashita.events.register("packet_in", "lac_events_packet_in", function(pkt)
         packetIn:trigger(pkt);
-    end)
+    end);
 end
 
 local function uninstallPacketIn()
@@ -141,13 +141,25 @@ local function uninstallPacketIn()
 end
 
 ----------------------
+-- Packets by ID
+----------------------
+
+local packetEmitters = {};
+
+local packetId = setmetatable({}, {
+    __index = function(this, key)
+        local ee = EventEmitter.new();
+        this[key] = ee;
+        return ee;
+    end,
+});
+
+----------------------
 -- Game Tick
 ----------------------
 local render = EventEmitter.new();
--- local timer = TimedEventEmitter.new();
 local function installGameTick()
     ashita.events.register("d3d_present", "lac_events_d3d_present", function()
-        -- timer:tick();
         render:trigger();
     end)
 end
@@ -156,18 +168,91 @@ local function uninstallGameTick()
 end
 
 ----------------------
+-- Profile load and unload
+----------------------
+
+-- ATT: We export all of these event emitters as singletons.  The expectation is that
+-- require('events') will execute this file once and cache the return value as a module.
+-- Then, subsequent require() calls just return the cached module.  However, LuAshitaCast
+-- does not use require() to load profiles.  It uses gFunc.LoadFile() instead.  Internally,
+-- gFunc.LoadFile() does not do any cacheing of returned modules.  Thus every time gFunc.LoadFile()
+-- is called, it executes the file and returns a fresh instance of the returned module.
+-- This means that any modules returned by identical gFunc.LoadFile() calls are distinct.
+-- Including the event emitters returned here.  This is why we use require() everywhere in
+-- the profile code; so that the singletons returned by modules remain unique and aren't
+-- duplicated.  LuAshitaCast itself uses gFunc.LoadFile() to load a job profile, however.
+-- So every time LuAshitaCast imports a profile, the file is re-executed.  require() calls
+-- in the profile still return the cached modules, as expected.  But any event callbacks
+-- registered in the profile file itself will be re-registered.  EventEmitter uses the
+-- callback function itself as the unique registration key.  So anonymous functions and
+-- functions from freshly parsed and executed lua code (such as during gFunc.LoadFile())
+-- will generate additional entries in the emitter's callback list.  EventEmitter also
+-- does not currently have a published method of un-registering a callback, and doesn't have
+-- a way of clearing handlers loaded inside the main profile file (the one that gets
+-- re-executed by gFunc.LoadFile()).
+--
+-- All this means that when the user changes jobs (for example from from MNK->BLM) new
+-- callbacks are registered (in BLM.lua) and old callbacks are not un-registered (in MNK.lua).
+--
+-- The Export.profile table contains an identical separate set of emitters specifically for profile code.
+-- When the profile is unloaded, (via onProfileUnload()), all these emitters will be cleared
+-- allowing users to register event handlers inside of profile code without worrying about
+-- cleanup when the profile is unloaded. Thus your profile file should use this:
+-- local events = require('events').profile;
+-- while everything outside of the profile file can just import events as normal.
+
+local profileLoad = EventEmitter.new();
+local profileUnload = EventEmitter.new();
+
+----------------------
+-- Zone Change
+----------------------
+
+local zoneChange = EventEmitter.new();
+local lastZone;
+packetIn:on(function(pkt)
+    ---@cast pkt IncommingPacket
+    if pkt.id == 0x00A then
+        zoneChange:trigger();
+    end
+end);
+
+----------------------
 -- Job or Level Change
 ----------------------
+
+local function newJobChangeGuard(guarded)
+    local job, lvl;
+    local function newTrigger(newJob, newLvl)
+        if newJob == job and newLvl == lvl then
+            return;
+        end
+        job = newJob;
+        lvl = newLvl;
+        -- This kinda overloads the purpose of this function, but its the most convenient
+        -- place to do it and this is already a specialized guard.
+        local resources = AshitaCore:GetResourceManager();
+        local jobName = resources:GetString("jobs.names_abbr", newJob):trimend("\x00")
+        return guarded(utils.ShiftJIS_To_UTF8(jobName), newLvl);
+    end
+    local function reset()
+        job = nil;
+        lvl = nil;
+    end
+    return newTrigger, reset;
+end
 
 local mainJobChange = EventEmitter.new();
 local subJobChange = EventEmitter.new();
 
-local lastStats = {
-    mainJob = nil,
-    mainLevel = nil,
-    subJob = nil,
-    subLevel = nil,
-};
+local mainJobChangeTrigger, mJobReset = newJobChangeGuard(mainJobChange.trigger:bind1(mainJobChange))
+local subJobChangeTrigger, sJobReset = newJobChangeGuard(subJobChange.trigger:bind1(subJobChange));
+
+profileLoad:with(profileUnload):on(function()
+    mJobReset();
+    sJobReset();
+end);
+
 packetIn:on(function(pkt)
     ---@cast pkt IncommingPacket
 
@@ -180,6 +265,9 @@ packetIn:on(function(pkt)
         mjobLevel = ashita.bits.unpack_be(pkt.data_raw, jobOffset + 8, 8)
         sjob = ashita.bits.unpack_be(pkt.data_raw, jobOffset + 16, 8)
         sjobLevel = ashita.bits.unpack_be(pkt.data_raw, jobOffset + 24, 8);
+
+        mainJobChangeTrigger(mjob, mjobLevel);
+        subJobChangeTrigger(sjob, sjobLevel);
     elseif pkt.id == 0x0DD then
         -- Party member update packet.
         -- We're checking this packet as well because of the following scenario:
@@ -198,12 +286,6 @@ packetIn:on(function(pkt)
         end
 
         local partyMemberNoOffset = pktHeaderSize + 128 + 32 + 16;
-        -- local partyMemberNo = ashita.bits.unpack_be(pkt.data_raw, partyMemberNoOffset, 8);
-
-        -- print("MJC from 0x0DD pt: " .. tostring(partyMemberNo))
-        -- if partyMemberNo ~= 0 then
-        --     return;
-        -- end
 
         local jobOffset = partyMemberNoOffset + 64;
         mjob = ashita.bits.unpack_be(pkt.data_raw, jobOffset, 8);
@@ -219,39 +301,10 @@ packetIn:on(function(pkt)
         if mjob == 0 then
             return;
         end
-    else
-        -- Not a packet we care about for the job/level change stuff.
-        return;
-    end
-
-    if mjob ~= lastStats.mainJob or mjobLevel ~= lastStats.mainLevel then
-        local jobName = resources:GetString("jobs.names_abbr", mjob):trimend("\x00");
-        lastStats.mainJob = mjob;
-        lastStats.mainLevel = mjobLevel;
-        mainJobChange:trigger(utils.ShiftJIS_To_UTF8(jobName), mjobLevel);
-    end
-    if sjob ~= lastStats.subJob or sjobLevel ~= lastStats.subLevel then
-        local jobName = resources:GetString("jobs.names_abbr", sjob):trimend("\x00")
-        lastStats.subJob = sjob;
-        lastStats.subLevel = sjobLevel;
-        subJobChange:trigger(utils.ShiftJIS_To_UTF8(jobName), sjobLevel);
+        mainJobChangeTrigger(mjob, mjobLevel);
+        subJobChangeTrigger(sjob, sjobLevel);
     end
 end)
-
-
-----------------------
--- Zone Change
-----------------------
-
-local zoneChange = EventEmitter.new();
-local lastZone;
-packetIn:on(function(pkt)
-    ---@cast pkt IncommingPacket
-    if pkt.id == 0x00A then
-        zoneChange:trigger();
-    end
-end);
-
 
 ---------------------
 -- Combat Action
@@ -466,41 +519,6 @@ packetIn:on(function(pkt)
         despawn:trigger(UniqueNoTar, ActIndexTar);
     end
 end);
-
-
--- ATT: We export all of these event emitters as singletons.  The expectation is that
--- require('events') will execute this file once and cache the return value as a module.
--- Then, subsequent require() calls just return the cached module.  However, LuAshitaCast
--- does not use require() to load profiles.  It uses gFunc.LoadFile() instead.  Internally,
--- gFunc.LoadFile() does not do any cacheing of returned modules.  Thus every time gFunc.LoadFile()
--- is called, it executes the file and returns a fresh instance of the returned module.
--- This means that any modules returned by identical gFunc.LoadFile() calls are distinct.
--- Including the event emitters returned here.  This is why we use require() everywhere in
--- the profile code; so that the singletons returned by modules remain unique and aren't
--- duplicated.  LuAshitaCast itself uses gFunc.LoadFile() to load a job profile, however.
--- So every time LuAshitaCast imports a profile, the file is re-executed.  require() calls
--- in the profile still return the cached modules, as expected.  But any event callbacks
--- registered in the profile file itself will be re-registered.  EventEmitter uses the
--- callback function itself as the unique registration key.  So anonymous functions and
--- functions from freshly parsed and executed lua code (such as during gFunc.LoadFile())
--- will generate additional entries in the emitter's callback list.  EventEmitter also
--- does not currently have a published method of un-registering a callback, and doesn't have
--- a way of clearing handlers loaded inside the main profile file (the one that gets
--- re-executed by gFunc.LoadFile()).
---
--- All this means that when the user changes jobs (for example from from MNK->BLM) new
--- callbacks are registered (in BLM.lua) and old callbacks are not un-registered (in MNK.lua).
---
--- The Export.profile table contains an identical separate set of emitters specifically for profile code.
--- When the profile is unloaded, (via onProfileUnload()), all these emitters will be cleared
--- allowing users to register event handlers inside of profile code without worrying about
--- cleanup when the profile is unloaded. Thus your profile file should use this:
--- local events = require('events').profile;
--- while everything outside of the profile file can just import events as normal.
-
-
-local profileLoad = EventEmitter.new();
-local profileUnload = EventEmitter.new();
 
 ---------------------
 -- Clock based timers

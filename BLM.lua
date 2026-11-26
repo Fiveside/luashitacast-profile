@@ -1,7 +1,5 @@
 ---@module 'types'
 
-local Utils = require("util");
-local getZoneSet = require("town");
 local Shared = require("shared");
 local CommonSets = require("common_sets");
 local Tracking = require("tracking");
@@ -123,7 +121,7 @@ sets.MagicBurst = T {
 sets.MA_Stoneskin = T {
     Main = "Kirin's Pole",
     Sub = "Bugard Strap +1",
-    Body = "Kirin's Osode",
+    Body = "Errant Hpl.",
     Neck = "Faith Torque",
     Hands = "Savage Gauntlets",
     Waist = "Penitent's Rope",

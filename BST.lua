@@ -1,4 +1,3 @@
-local getZoneSet = require("town");
 local HELM = require("helm");
 local Utils = require("util");
 local Shared = require("shared");
@@ -54,7 +53,7 @@ local JA_sets = {
     Reward_Priority = {
         Ammo = { "Pet Food Zeta", "Pet Fd. Epsilon", "Pet Food Delta", "Pet Fd. Gamma" },
         Body = { "Monster Jackcoat", "Beast Jackcoat" },
-        Feet = { "Beast Gaiters" },
+        Feet = { "Monster Gaiters", "Beast Gaiters" },
     }
 };
 
@@ -85,8 +84,7 @@ profile.HandleDefault = function()
         layers:add(sets.Idle);
     end
 
-    -- layers:add(state.idleRegen:getSet());
-    layers:add(getZoneSet());
+    layers:add(Shared.movementSpeed:getSet());
     layers:add(HELM.getSet());
     gFunc.EquipSet(layers:finalize());
 end

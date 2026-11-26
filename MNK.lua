@@ -1,4 +1,3 @@
-local getZoneSet = require("town");
 local HELM = require("helm");
 local Shared = require("shared");
 local Xi = require("xi");
@@ -72,7 +71,7 @@ sets.JA_Chakra_Priority = {
     --   Melee gloves - Adds an additional 0.6 multiplier to vit
     Ammo = { "Bibiki Seashell" },
     Head = { "Genbu's Kabuto" },
-    Body = { JSE.MNK.Artifact.Body },
+    Body = { JSE.MNK.ArtifactPlus1.Body },
     Waist = { "Warrior's Belt +1" },
     Hands = { JSE.MNK.RelicPlus1.Hands },
     Ring1 = { "Soil Ring" },
@@ -133,19 +132,6 @@ sets.WS_Combo = Utils.compress_tables(sets["WS_Asuran Fists"]);
 sets.AutoRegen = T {
     Body = JSE.MNK.Relic.Body,
 };
-
--- local function equipFenrirEar(set)
---     -- Fenrir's earring can replace a +atk earring during the day.
---     if Xi.isDaytime() then
---         local item = "Fenrir's Earring"
---         local replaces = T { "Ethereal Earring" }
---         if replaces:contains(set.Ear1) then
---             return { Ear1 = item };
---         elseif replaces:contains(set.Ear2) then
---             return { Ear2 = item };
---         end
---     end
--- end
 
 profile.OnLoad = function()
     gSettings.AllowAddSet = false;
@@ -231,6 +217,7 @@ end
 profile.HandleWeaponskill = function()
     local layers = SetBuilder.new();
     local action = gData.GetAction();
+    layers:add(sets.TP);
     layers:add(sets["WS_" .. action.Name]);
     gFunc.EquipSet(layers:finalize());
 end

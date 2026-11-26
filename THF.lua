@@ -1,5 +1,4 @@
 ---@module 'types'
-local getZoneSet = require("town");
 local Utils = require("util");
 local Xi = require("xi");
 local Shared = require("shared");

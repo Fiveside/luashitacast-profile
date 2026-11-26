@@ -150,9 +150,18 @@ local packetId = setmetatable({}, {
     __index = function(this, key)
         local ee = EventEmitter.new();
         this[key] = ee;
+        packetEmitters[key] = ee;
         return ee;
     end,
 });
+
+packetIn:on(function(pkt)
+    ---@cast pkt IncommingPacket
+    local ee = packetEmitters[pkt.id];
+    if ee ~= nil then
+        ee:trigger(pkt);
+    end
+end);
 
 ----------------------
 -- Game Tick
@@ -210,11 +219,9 @@ local profileUnload = EventEmitter.new();
 
 local zoneChange = EventEmitter.new();
 local lastZone;
-packetIn:on(function(pkt)
+packetId[0x00A]:on(function(pkt)
     ---@cast pkt IncommingPacket
-    if pkt.id == 0x00A then
-        zoneChange:trigger();
-    end
+    zoneChange:trigger();
 end);
 
 ----------------------
@@ -253,21 +260,36 @@ profileLoad:with(profileUnload):on(function()
     sJobReset();
 end);
 
+packetId[0x061]:on(function(pkt)
+    -- Character status update packet.
+    ---@cast pkt IncommingPacket
+    local read, skip = createBitreader(pkt, pktHeaderSize);
+
+    skip(32); -- hpmax
+    skip(32); -- mpmax
+    local mjob_no = read(8);
+    local mjob_lv = read(8);
+    local sjob_no = read(8);
+    local sjob_lv = read(8);
+
+    mainJobChangeTrigger(mjob_no, mjob_lv);
+    subJobChangeTrigger(sjob_no, sjob_lv);
+end);
+
+packetId[0x0DD]:on(function(pkt)
+    -- Character status update packet.
+    ---@cast pkt IncommingPacket
+    local read, skip = createBitreader(pkt, pktHeaderSize);
+
+    local UniqueNo = read(9)
+end);
+
 packetIn:on(function(pkt)
     ---@cast pkt IncommingPacket
 
     local resources = AshitaCore:GetResourceManager();
     local mjob, mjobLevel, sjob, sjobLevel;
     if pkt.id == 0x061 then
-        -- Character status update packet.
-        local jobOffset = pktHeaderSize + 64;
-        mjob = ashita.bits.unpack_be(pkt.data_raw, jobOffset, 8)
-        mjobLevel = ashita.bits.unpack_be(pkt.data_raw, jobOffset + 8, 8)
-        sjob = ashita.bits.unpack_be(pkt.data_raw, jobOffset + 16, 8)
-        sjobLevel = ashita.bits.unpack_be(pkt.data_raw, jobOffset + 24, 8);
-
-        mainJobChangeTrigger(mjob, mjobLevel);
-        subJobChangeTrigger(sjob, sjobLevel);
     elseif pkt.id == 0x0DD then
         -- Party member update packet.
         -- We're checking this packet as well because of the following scenario:

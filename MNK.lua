@@ -180,11 +180,14 @@ profile.HandleDefault = function()
     if player.Status == "Engaged" then
         layers:add(state.combatSelector:getSet())
 
-        if gData.GetBuffCount("Hundred Fists") > 0 then
-            layers:append(sets.HundredFists);
+        if Xi.getBuffCount("Hundred Fists") > 0 then
+            layers:add(sets.HundredFists);
         end
 
-        -- TODO: if incapacitated then equip auto-regain set
+        if Xi.isPlayerIncapacitated() then
+            layers:add(Shared.autoRegen:getSet(sets.AutoRegen))
+            layers:add(Shared.autoRegain:getSet());
+        end
     end
 
     layers:add(Shared.movementSpeed:getSet())

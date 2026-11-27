@@ -3,6 +3,7 @@
 
 local bit = require("bit");
 local ItemData = require("ffxi/itemdata");
+local utils = require("util");
 
 local Export = {}
 
@@ -204,24 +205,81 @@ Export.ElementalWeakness = T {
 };
 
 
----Returns a table of strings for all current buffs
----@return table<string, number>;
-function Export.getMyBuffsByName()
-    local rm = AshitaCore:GetResourceManager();
-    local dm = AshitaCore:GetMemoryManager();
+do
+    ---@type table<string, table<integer, boolean>>
+    local byName = {};
+    ---@type table<integer, string>
+    local byId = {};
 
-    local buffs = T {};
-    for buffSlot, buffId in ipairs(dm:GetPlayer():GetBuffs()) do
-        if buffId ~= nil and buffId >= 0 then
-            local name = rm:GetString("buffs.names", buffId, Export.LanguageId.English);
-            if name ~= nil then
-                buffs[name] = buffId;
-            else
-                gFunc.Message("Failed to get buff name for buff id " .. buffId .. " (" .. buffSlot .. ")");
+    local rm = AshitaCore:GetResourceManager();
+    for i = 0, 2048 do
+        local buffstr = rm:GetString("buffs.names", i);
+        if buffstr ~= nil and #buffstr > 0 then
+            local decoded = utils.ShiftJIS_To_UTF8(buffstr:trimend("\x00"));
+            byId[i] = decoded;
+            if byName[decoded] == nil then
+                byName[decoded] = T{};
             end
+            byName[decoded][i] = true;
         end
     end
-    return buffs;
+
+    ---@type table<string, integer[]>
+    Export.BuffsByName = setmetatable(byName, {
+        __index = function(tbl, key)
+            error(string.format("Unknown buff %s", key));
+        end
+    });
+
+    ---@type table<integer, string>
+    Export.BuffsById = setmetatable(byId, {
+        __index = function(tbl, key)
+            error(string.format("Unknown buff id %s", key));
+        end
+    });
+end
+
+---Much like gData.GetBuffCount().
+---@param buffName string
+---@return integer
+function Export.getBuffCount(buffName)
+    local buffs = AshitaCore:GetMemoryManager():GetPlayer():GetBuffs();
+    local nameIds = Export.BuffsByName[buffName];
+    local buffCount = 0;
+    for _, id in ipairs(buffs) do
+        if nameIds[id] then
+            buffCount = buffCount + 1
+        end
+    end
+    return buffCount;
+end
+
+local incapacitatingBuffNames = {
+    "sleep",
+    "stun",
+    "terror",
+    "petrification",
+    "charm",
+}
+
+---@type table<integer, boolean>
+local incapacitatingBuffIds = T {};
+do
+    for _, name in ipairs(incapacitatingBuffNames) do
+        incapacitatingBuffIds:merge(Export.BuffsByName[name])
+    end
+end
+
+---Returns true if the player cannot act because they are stunned, sleeping, etc.
+---@return boolean
+function Export.isPlayerIncapacitated()
+    local buffs = AshitaCore:GetMemoryManager():GetPlayer():GetBuffs();
+    for _, id in ipairs(buffs) do
+        if incapacitatingBuffIds[id] then
+            return true;
+        end
+    end
+    return false;
 end
 
 local EQUIPPABLE_BAGS = T {

@@ -276,57 +276,47 @@ packetId[0x061]:on(function(pkt)
     subJobChangeTrigger(sjob_no, sjob_lv);
 end);
 
+
+-- Party member update packet.
+-- We're checking this packet as well because of the following scenario:
+-- If you are in a level synced party where the sync is someone else
+-- If the sync levels up, then pkt 0x061 isn't sent.  However, this packet is.
+-- Therefore we can fire the job change events when pt member 0 (us) receives the update.
+-- This might be private server behavior, have not yet checked retail.
 packetId[0x0DD]:on(function(pkt)
     -- Character status update packet.
     ---@cast pkt IncommingPacket
     local read, skip = createBitreader(pkt, pktHeaderSize);
+    local playerEntity = GetPlayerEntity();
 
-    local UniqueNo = read(9)
-end);
+    local UniqueNo = read(32);
 
-packetIn:on(function(pkt)
-    ---@cast pkt IncommingPacket
-
-    local resources = AshitaCore:GetResourceManager();
-    local mjob, mjobLevel, sjob, sjobLevel;
-    if pkt.id == 0x061 then
-    elseif pkt.id == 0x0DD then
-        -- Party member update packet.
-        -- We're checking this packet as well because of the following scenario:
-        -- If you are in a level synced party where the sync is someone else
-        -- If the sync levels up, then pkt 0x061 isn't sent.  However, this packet is.
-        -- Therefore we can fire the job change events when pt member 0 (us) receives the update.
-        -- This might be private server behavior, have not yet checked retail.
-
-        local partyMemberId = ashita.bits.unpack_be(pkt.data_raw, pktHeaderSize, 9);
-        local playerEntity = GetPlayerEntity();
-        if (playerEntity == nil) then
-            return;
-        end
-        if partyMemberId ~= playerEntity.ServerId then
-            return;
-        end
-
-        local partyMemberNoOffset = pktHeaderSize + 128 + 32 + 16;
-
-        local jobOffset = partyMemberNoOffset + 64;
-        mjob = ashita.bits.unpack_be(pkt.data_raw, jobOffset, 8);
-        mjobLevel = ashita.bits.unpack_be(pkt.data_raw, jobOffset + 8, 8)
-        sjob = ashita.bits.unpack_be(pkt.data_raw, jobOffset + 16, 8)
-        sjobLevel = ashita.bits.unpack_be(pkt.data_raw, jobOffset + 24, 8);
-
-        -- Party member update zeros out most info if the member is outside the current
-        -- zone. We can safely reject packet updates if the character's main job is zero.
-        -- since that is not a legal job type.  We can't trust the ZoneNo field since characters are
-        -- marked as in the current zone but have no hp/mp/jobs while they are in the middle of zoning.
-        -- TODO: mjob is zero when we receive an update while /anon. Have not yet figured a way around that.
-        if mjob == 0 then
-            return;
-        end
-        mainJobChangeTrigger(mjob, mjobLevel);
-        subJobChangeTrigger(sjob, sjobLevel);
+    if playerEntity == nil or playerEntity.ServerId ~= UniqueNo then
+        return;
     end
-end)
+
+    skip(32); --Hp
+    skip(32); --Mp
+    skip(32); --Tp
+    skip(32); --GAttr
+    skip(16); --ActIndex
+    local mjob_no = read(8);
+    local mjob_lv = read(8);
+    local sjob_no = read(8);
+    local sjob_lv = read(8);
+
+    -- Party member update zeros out most info if the member is outside the current
+    -- zone. We can safely reject packet updates if the character's main job is zero.
+    -- since that is not a legal job type.  We can't trust the ZoneNo field since characters are
+    -- marked as in the current zone but have no hp/mp/jobs while they are in the middle of zoning.
+    -- TODO: mjob is zero when we receive an update while /anon. Have not yet figured a way around that.
+    if mjob_no == 0 then
+        return;
+    end
+
+    mainJobChangeTrigger(mjob_no, mjob_lv);
+    subJobChangeTrigger(sjob_no, sjob_lv);
+end);
 
 ---------------------
 -- Combat Action
@@ -348,9 +338,8 @@ end)
 ---@field targets CombatActionTarget[] The list of targets this action affects
 
 local combatAction = EventEmitter.new();
-packetIn:on(function(pkt)
+packetId[0x028]:on(function(pkt)
     ---@cast pkt IncommingPacket
-    if pkt.id ~= 0x028 then return; end
 
     -- We get tons of these, and they're bitpacked; making parsing expensive.
     -- So instead of parsing the whole thing, we just parse as much as we currently need
@@ -479,27 +468,25 @@ local inventoryUpdate = EventEmitter.new();
 -- we get loads of packets indicating the inventory has been updated.
 inventoryUpdate.trigger = utils.throttle(1, inventoryUpdate.trigger);
 
-packetIn:on(function(pkt)
+packetId[0x01D]:on(function(pkt)
     -- Packet governs when the loading indicators at the top of the screen
     -- should appear.  They only appear when streaming inventory updates from the server.
     -- Most commonly seen after zoning.
-    if pkt.id == 0x1D then
-        local state = ashita.bits.unpack_be(pkt.data_raw, pktHeaderSize, 8);
-        -- local flags = ashita.bits.unpack_be(pkt.data_raw, pktHeaderSize + 8 + (5 * 8), 32);
-        if state == 1 then
-            inventoryUpdate:trigger();
-        end
+    ---@cast pkt IncommingPacket
+
+    local state = ashita.bits.unpack_be(pkt.data_raw, pktHeaderSize, 8);
+    if state == 1 then
+        inventoryUpdate:trigger();
     end
-end);
+end)
 
 ---------------------
 -- Death
 ---------------------
 
 local death = EventEmitter.new();
-packetIn:on(function(pkt)
-    if pkt.id ~= 0x029 then return; end
-
+packetId[0x029]:on(function(pkt)
+    ---@cast pkt IncommingPacket
     local read, skip = createBitreader(pkt, pktHeaderSize);
 
     skip(32); -- UniqueNoCas
@@ -524,9 +511,7 @@ end);
 ---------------------
 
 local despawn = EventEmitter.new();
-packetIn:on(function(pkt)
-    if pkt.id ~= 0x038 then return; end
-
+packetId[0x038]:on(function(pkt)
     local read, skip = createBitreader(pkt, pktHeaderSize);
 
     skip(32);            -- UniqueNoCas

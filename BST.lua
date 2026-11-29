@@ -3,6 +3,7 @@ local Utils = require("util");
 local Shared = require("shared");
 local events = require("events").profile;
 local SetBuilder = require("setbuilder");
+local ui = require('ui');
 
 ---@type LAC.Profile
 local profile = {
@@ -17,7 +18,7 @@ sets.TP_Priority = {
     Main = { "Retributor", "Mythril Pick +1", "Cmb.Cst. Axe", "Barbaroi Axe", "Battleaxe +1" },
     Sub = { "Temperance Axe", "Martial Axe", "Barbaroi Axe", "Battleaxe +1" },
     Head = { "Optical Hat", "Emperor Hairpin", "Ryl.Ftm. Bandana" },
-    Neck = { "Peacock Amulet", "Spike Necklace" },
+    Neck = { "Temperance Torque", "Peacock Amulet", "Spike Necklace" },
     Ear1 = { "Brutal Earring", "Spike Earring", "Beetle Earring +1" },
     Ear2 = { "Ethereal Earring", "Spike Earring", "Beetle Earring +1" },
     Body = { "Kirin's Osode", "Assault Jerkin", "Scorpion Harness", "Savage Separates", "Beetle Harness +1", "Brass Harness" },
@@ -38,23 +39,22 @@ sets.WS_Multihit_Priority = {
     Waist = { "Life Belt" }
 }
 
-local JA_sets = {
-    Charm_Priority = {
-        Head = { "Beast Helm", "Noble's Ribbon" },
-        Neck = { "Bird Whistle" },
-        Body = { "Monster Jackcoat" },
-        Hands = { "Beast Gloves" },
-        Ring1 = { "Hope Ring" },
-        Ring2 = { "Hope Ring" },
-        Waist = { "Corsette +1" },
-        Legs = { "Beast Trousers" },
-        Feet = { "Beast Gaiters", "Savage Gaiters" },
-    },
-    Reward_Priority = {
-        Ammo = { "Pet Food Zeta", "Pet Fd. Epsilon", "Pet Food Delta", "Pet Fd. Gamma" },
-        Body = { "Monster Jackcoat", "Beast Jackcoat" },
-        Feet = { "Monster Gaiters", "Beast Gaiters" },
-    }
+sets.JA_Charm_Priority = {
+    Head = { "Beast Helm", "Noble's Ribbon" },
+    Neck = { "Bird Whistle" },
+    Body = { "Monster Jackcoat" },
+    Hands = { "Beast Gloves" },
+    Ring1 = { "Hope Ring" },
+    Ring2 = { "Hope Ring" },
+    Waist = { "Corsette +1" },
+    Legs = { "Beast Trousers" },
+    Feet = { "Beast Gaiters", "Savage Gaiters" },
+}
+
+sets.JA_Reward_Priority = {
+    Ammo = { "Pet Food Zeta", "Pet Fd. Epsilon", "Pet Food Delta", "Pet Fd. Gamma" },
+    Body = { "Monster Jackcoat", "Beast Jackcoat" },
+    Feet = { "Monster Gaiters", "Beast Gaiters" },
 };
 
 profile.OnLoad = function()
@@ -64,9 +64,11 @@ profile.OnLoad = function()
         gFunc.EvaluateLevels(sets, lvl);
     end));
     gFunc.EvaluateLevels(sets, gData.GetPlayer().MainJobLevel);
+    ui.onProfileLoad();
 end
 
 profile.OnUnload = function()
+    ui.onProfileUnload();
 end
 
 profile.HandleCommand = function(args)
@@ -91,7 +93,7 @@ end
 
 profile.HandleAbility = function()
     local action = gData.GetAction();
-    local set = JA_sets[action.Name];
+    local set = sets["JA_" .. action.Name];
     if set ~= nil then
         gFunc.EquipSet(SetBuilder.resolveLazy(set));
     end

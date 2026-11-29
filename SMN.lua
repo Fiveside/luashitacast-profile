@@ -102,15 +102,16 @@ local function getMidcastSet()
     local action = gData.GetAction();
     ---@cast action -?
 
-    local skillSet = sets["Skill_" .. action.Skill]
-    if skillSet ~= nil then
+    -- Can be nil if we're using a job action when onPetActionComplete fires
+    if action.Skill ~= nil then
+        local skillSet = sets["Skill_" .. action.Skill]
         layers:add(skillSet);
-    end
 
-    local staff = Shared.getElementalStaff()
-    if staff ~= nil then
-        layers:add(sets.StaffStrap);
-        layers:add({ Main = staff });
+        local staff = Shared.getElementalStaff()
+        if staff ~= nil then
+            layers:add(sets.StaffStrap);
+            layers:add({ Main = staff });
+        end
     end
 
     local spellSpecificSet = sets["MA_" .. action.Name];

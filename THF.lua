@@ -26,7 +26,7 @@ sets.TP_Priority = T {
     Ear2 = { "Ethereal Earring", "Spike Earring" },
 
     Body = { "Rapparee Harness" },
-    Hands = { "Dusk Gloves" },
+    Hands = { "Homam Manopolas" },
     Ring1 = { "Rajas Ring" },
     Ring2 = { "Toreador's Ring", "Kshama Ring No.2" },
 
@@ -145,6 +145,10 @@ profile.HandleDefault = function()
     if player.Status == "Engaged" then
         layers:add(sets.TP);
 
+        if Xi.isPlayerIncapacitated() then
+            layers:add(Shared.autoRegain:getSet());
+        end
+
         local target = gData.GetTarget();
         if target ~= nil and not Tracking.isTreasureHunterApplied(target.Id) then
             layers:add(sets.TreasureHunter);
@@ -153,9 +157,9 @@ profile.HandleDefault = function()
 
 
     layers:add(Shared.movementSpeed:getSet());
-    if Shared.movementSpeed:isActive() then
-        layers:exclude(sets.AntiMovementSpeed);
-    end
+        -- if Shared.movementSpeed:isActive() then
+        --     layers:exclude(sets.AntiMovementSpeed);
+        -- end
 
     gFunc.EquipSet(layers:finalize());
 end

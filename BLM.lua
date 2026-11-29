@@ -37,19 +37,23 @@ sets.Precast = T {
 };
 
 -- This set is the base set overridden by other more specialized sets
--- This should mainly include haste gear to reduce cooldown timers,
--- and Conserve MP gear.
+-- This should mainly include the following:
+-- Haste (reduce cooldown timers)
+-- Conserve MP
+-- Spell Interruption rate
 sets.Midcast = T {
     Head = "Nashira Turban",
+    Body = "Igqira Weskit",
     Hands = "Nashira Gages",
     Waist = "Swift Belt",
     Legs = "Nashira Seraweels",
+    Feet = JSE.Relic.Feet,
 };
 
 -- This set should be considered the default set.
 sets.MagicAttack_Priority = T {
     Ammo = { "Phtm. Tathlum" },
-    Head = { JSE.RelicPlus1.Head, JSE.Artifact.Head },
+    Head = { JSE.ArtifactPlus1.Head, JSE.RelicPlus1.Head },
     Neck = { "Philomath Stole" },
     Ear1 = { "Moldavite Earring" },
     Ear2 = { "Morion Earring" },
@@ -63,9 +67,14 @@ sets.MagicAttack_Priority = T {
     Feet = { "Rostrum Pumps", JSE.Artifact.Feet },
 };
 
+-- Equipped when we find and equip an elemental staff.
+sets.StaffStrap = T {
+    Sub = "Bugard Strap +1",
+};
+
 -- Maximizes -Enmity
 sets.MinusEnmity = T {
-    Head = JSE.Artifact.Head,
+    Head = JSE.ArtifactPlus1.Head,
     Body = "Hydra Doublet",
     Hands = JSE.RelicPlus1.Hands,
     Waist = "Penitent's Rope",
@@ -73,10 +82,20 @@ sets.MinusEnmity = T {
     Feet = JSE.Artifact.Feet,
 };
 
--- Equipped when we find and equip an elemental staff.
-sets.StaffStrap = T {
-    Sub = "Bugard Strap +1",
-};
+-- Maximizes INT
+sets.MaxInt = T {
+    Head = JSE.ArtifactPlus1.Head,
+    Neck = "Philomath Stole",
+    Ear2 = "Morion Earring",
+    Body = "Errant Hpl.",
+    Hands = "Mycophile Cuffs", -- Hands af+1 when we get it
+    Ring1 = "Snow Ring",
+    Ring2 = "Snow Ring",
+    Back = "Red Cape +1",
+    Waist = JSE.Relic.Waist,
+    Legs = "Errant Slops",
+    Feet = "Rostrum Pumps",
+}
 
 -- Maximizes +Elemental Magic Skill
 sets.ElementalMagic = T {

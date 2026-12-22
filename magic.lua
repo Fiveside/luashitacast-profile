@@ -12,7 +12,7 @@ local Xi = require("xi");
 ---@field family CreatureFamily Monster family this spell came from.
 
 -- Blue magic from here: https://horizonffxi.wiki/Category:Blue_Magic
--- Last updated 2026-09-17
+-- Last updated 2026-12-22
 
 ---@type BlueMagicSpell[]
 local blueMagic = {
@@ -48,6 +48,7 @@ local blueMagic = {
     { name = "Sound Blast",       type = "Fire",         trait = "Magic Attack Bonus",  scProperty = nil,                                family = "Bird" },
     { name = "Death Ray",         type = "Dark",         trait = nil,                   scProperty = nil,                                family = "Amorph" },
     { name = "Smite of Rage",     type = "Slashing",     trait = "Undead Killer",       scProperty = { "Detonation" },                   family = "Arcana" },
+    { name = "Howl",              type = "Fire",         trait = nil,                   scProperty = nil,                                family = "Beastmen" },
     { name = "Digest",            type = "Dark",         trait = "Conserve MP",         scProperty = nil,                                family = "Amorph" },
     { name = "Pinecone Bomb",     type = "Ranged",       trait = nil,                   scProperty = { "Liquefaction" },                 family = "Plantoid" },
     { name = "Occultation",       type = "Wind",         trait = "Evasion Bonus",       scProperty = nil,                                family = "Empty" },
@@ -71,6 +72,7 @@ local blueMagic = {
     { name = "Refueling",         type = "Wind",         trait = "Resist Slow",         scProperty = nil,                                family = "Arcana" },
     { name = "Sickle Slash",      type = "Hand-to-Hand", trait = "Store TP",            scProperty = { "Compression" },                  family = "Vermin" },
     { name = "Frightful Roar",    type = "Wind",         trait = "Auto Refresh",        scProperty = nil,                                family = "Demon" },
+    { name = "Goblin Rush",       type = "Blunt",        trait = nil,                   scProperty = { "Transfixion", "Scission" },      family = "Beastmen" },
     { name = "Ice Break",         type = "Ice",          trait = "Magic Defense Bonus", scProperty = nil,                                family = "Arcana" },
     { name = "Self-Destruct",     type = "Fire",         trait = "Auto Refresh",        scProperty = nil,                                family = "Arcana" },
     { name = "Cold Wave",         type = "Ice",          trait = "Auto Refresh",        scProperty = nil,                                family = "Arcana" },
@@ -87,7 +89,7 @@ local blueMagic = {
     { name = "Dimensional Death", type = "Hand-to-Hand", trait = "Accuracy Bonus",      scProperty = { "Transfixion", "Impaction" },     family = "Undead" },
     { name = "Bad Breath",        type = "Earth",        trait = "Fast Cast",           scProperty = nil,                                family = "Plantoid" },
     { name = "Eyes On Me",        type = "Dark",         trait = "Magic Attack Bonus",  scProperty = nil,                                family = "Demon" },
-    { name = "Maelstrom",         type = "Wind",         trait = "Clear Mind",          scProperty = nil,                                family = "Aquan" },
+    { name = "Maelstrom",         type = "Water",        trait = "Clear Mind",          scProperty = nil,                                family = "Aquan" },
     { name = "1000 Needles",      type = "Light",        trait = "Beast Killer",        scProperty = nil,                                family = "Plantoid" },
     { name = "Body Slam",         type = "Blunt",        trait = "Max HP Boost",        scProperty = { "Impaction" },                    family = "Dragon" },
     { name = "Memento Mori",      type = "Ice",          trait = "Magic Attack Bonus",  scProperty = nil,                                family = "Undead" },
@@ -108,7 +110,7 @@ local blueMagic = {
     { name = "Warm-Up",           type = "Earth",        trait = "Clear Mind",          scProperty = nil,                                family = "Beastmen" },
     { name = "Hysteric Barrage",  type = "Hand-to-Hand", trait = "Evasion Bonus",       scProperty = { "Detonation" },                   family = "Beastmen" },
     { name = "Tail Slap",         type = "Hand-to-Hand", trait = "Store TP",            scProperty = { "Reverberation" },                family = "Beastmen" },
-    { name = "Amplification",     type = "Wind",         trait = nil,                   scProperty = nil,                                family = "Amorph" },
+    { name = "Amplification",     type = "Water",        trait = nil,                   scProperty = nil,                                family = "Amorph" },
     { name = "Cannonball",        type = "Hand-to-Hand", trait = nil,                   scProperty = { "Fusion" },                       family = "Vermin" },
     { name = "Heat Breath",       type = "Fire",         trait = "Magic Attack Bonus",  scProperty = nil,                                family = "Beast" },
     { name = "Lowing",            type = "Fire",         trait = "Clear Mind",          scProperty = nil,                                family = "Beast" },

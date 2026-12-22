@@ -54,6 +54,7 @@ local blueMagic = {
     { name = "Blank Gaze",        type = "Light",        trait = "Magic Attack Bonus",  scProperty = nil,                                family = "Beast" },
     { name = "Jet Stream",        type = "Blunt",        trait = "Rapid Shot",          scProperty = { "Impaction" },                    family = "Bird" },
     { name = "Uppercut",          type = "Blunt",        trait = "Attack Bonus",        scProperty = { "Liquefaction", "Impaction" },    family = "Plantoid" },
+    { name = "Battery Charge",    type = "Light",        trait = nil,                   scProperty = nil,                                family = "Arcana" },
     { name = "Mysterious Light",  type = "Wind",         trait = "Max MP Boost",        scProperty = nil,                                family = "Arcana", },
     { name = "Terror Touch",      type = "Hand-to-Hand", trait = "Defense Bonus",       scProperty = { "Compression", "Reverberation" }, family = "Undead" },
     { name = "Auroral Drape",     type = "Wind",         trait = "Fast Cast",           scProperty = nil,                                family = "Empty" },

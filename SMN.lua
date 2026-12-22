@@ -16,12 +16,13 @@ CommonSets.applyCommonMagicSets(sets);
 sets.MaxMP_Priority = {
     Main = { "Kukulcan's Staff" },
     Ammo = { "Fortune egg" },
-    Head = { "Austere Hat" },
+    Head = { JSE.Artifact.Head, "Austere Hat" },
+    Neck = { "Beak Necklace +1" },
     Ear1 = { "Morion Earring" },
     Ear2 = { "Antivenom Earring" },
+    Body = { "Austere Robe" }, -- Not required, but we're naked otherwise.
     Hands = { "Savage Gauntlets", "Mycophile cuffs" },
-    Ring1 = { "Kshama Ring No.5", "San d'Orian Ring" },
-    Ring2 = { "Eremite's ring", "Windurstian Ring" },
+    Ring2 = { "Ether Ring", "Windurstian Ring" },
     Waist = { "Qiqirn Sash +1" },
     Legs = { JSE.Artifact.Legs, "Seer's slacks +1" },
     Feet = { "Austere Sabots" },
@@ -37,7 +38,8 @@ sets.Midcast_Priority = {}
 sets.Resting_Priority = {
     Main = { Shared.getElementalStaff("Dark"), "Kukulcan's Staff", "Pilgrim's Wand" },
     Neck = { "Beak Necklace +1" },
-    Body = { "Seer's Tunic" },
+    Head = { { Name = "displaced", Level = 59 } }, -- For vermy cloak
+    Body = { "Vermillion Cloak", "Seer's Tunic" },
     Waist = { "Qiqirn Sash +1" },
     Legs = { "Baron's slops" },
     Ear1 = { "Relaxing Earring" },
@@ -58,7 +60,8 @@ sets.BloodPactDelay_Priority = T {
 -- - AI of elemental spirits
 -- - Time between casts from elemental spirits
 sets.Skill_Summoning_Priority = T {
-    Head = { "Austere Hat" },
+    Head = { JSE.Artifact.Head, "Austere Hat" },
+    Body = { "Austere Robe" }, -- Not required, but we're naked otherwise.
     Hands = { "Austere Cuffs" },
     Legs = { "Austere Slops" },
     Feet = { "Austere Sabots" },

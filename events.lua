@@ -277,46 +277,46 @@ packetId[0x061]:on(function(pkt)
 end);
 
 
--- Party member update packet.
--- We're checking this packet as well because of the following scenario:
--- If you are in a level synced party where the sync is someone else
--- If the sync levels up, then pkt 0x061 isn't sent.  However, this packet is.
--- Therefore we can fire the job change events when pt member 0 (us) receives the update.
--- This might be private server behavior, have not yet checked retail.
-packetId[0x0DD]:on(function(pkt)
-    -- Character status update packet.
-    ---@cast pkt IncommingPacket
-    local read, skip = createBitreader(pkt, pktHeaderSize);
-    local playerEntity = GetPlayerEntity();
+-- -- Party member update packet.
+-- -- We're checking this packet as well because of the following scenario:
+-- -- If you are in a level synced party where the sync is someone else
+-- -- If the sync levels up, then pkt 0x061 isn't sent.  However, this packet is.
+-- -- Therefore we can fire the job change events when pt member 0 (us) receives the update.
+-- -- This might be private server behavior, have not yet checked retail.
+-- packetId[0x0DD]:on(function(pkt)
+--     -- Character status update packet.
+--     ---@cast pkt IncommingPacket
+--     local read, skip = createBitreader(pkt, pktHeaderSize);
+--     local playerEntity = GetPlayerEntity();
 
-    local UniqueNo = read(32);
+--     local UniqueNo = read(32);
 
-    if playerEntity == nil or playerEntity.ServerId ~= UniqueNo then
-        return;
-    end
+--     if playerEntity == nil or playerEntity.ServerId ~= UniqueNo then
+--         return;
+--     end
 
-    skip(32); --Hp
-    skip(32); --Mp
-    skip(32); --Tp
-    skip(32); --GAttr
-    skip(16); --ActIndex
-    local mjob_no = read(8);
-    local mjob_lv = read(8);
-    local sjob_no = read(8);
-    local sjob_lv = read(8);
+--     skip(32); --Hp
+--     skip(32); --Mp
+--     skip(32); --Tp
+--     skip(32); --GAttr
+--     skip(16); --ActIndex
+--     local mjob_no = read(8);
+--     local mjob_lv = read(8);
+--     local sjob_no = read(8);
+--     local sjob_lv = read(8);
 
-    -- Party member update zeros out most info if the member is outside the current
-    -- zone. We can safely reject packet updates if the character's main job is zero.
-    -- since that is not a legal job type.  We can't trust the ZoneNo field since characters are
-    -- marked as in the current zone but have no hp/mp/jobs while they are in the middle of zoning.
-    -- TODO: mjob is zero when we receive an update while /anon. Have not yet figured a way around that.
-    if mjob_no == 0 then
-        return;
-    end
+--     -- Party member update zeros out most info if the member is outside the current
+--     -- zone. We can safely reject packet updates if the character's main job is zero.
+--     -- since that is not a legal job type.  We can't trust the ZoneNo field since characters are
+--     -- marked as in the current zone but have no hp/mp/jobs while they are in the middle of zoning.
+--     -- TODO: mjob is zero when we receive an update while /anon. Have not yet figured a way around that.
+--     if mjob_no == 0 then
+--         return;
+--     end
 
-    mainJobChangeTrigger(mjob_no, mjob_lv);
-    subJobChangeTrigger(sjob_no, sjob_lv);
-end);
+--     mainJobChangeTrigger(mjob_no, mjob_lv);
+--     subJobChangeTrigger(sjob_no, sjob_lv);
+-- end);
 
 ---------------------
 -- Combat Action

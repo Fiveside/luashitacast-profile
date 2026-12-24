@@ -1,4 +1,4 @@
-local events = require("events");
+local events = require("events").profile;
 
 ---Wrapps a job specific profiles with hooks common to all jobs/
 ---@param jobSpecificProfile LAC.Profile
